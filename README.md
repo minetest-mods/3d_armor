@@ -33,7 +33,7 @@ Overview of all items, API and settings: **[3d_armor reference](https://minetest
 
 **Dependencies:**
 
-* Luanti/Minetest: 5.4.0 or newer
+* Luanti/Minetest: 5.9.0 or newer
 * Mods `default` and `player_api`
    * Provided by [minetest_game](https://github.com/luanti-org/minetest_game)
      and many derivatives
