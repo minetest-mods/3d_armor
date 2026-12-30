@@ -1,5 +1,5 @@
-if not core.features.use_texture_alpha_string_modes then
-	error("3d_armor requires Luanti/Minetest 5.4.0 or newer. Please update.")
+if not core.features.hud_def_type_field then
+	error("3d_armor requires Luanti/Minetest 5.9.0 or newer. Please update.")
 end
 
 local modname = minetest.get_current_modname()
@@ -9,7 +9,7 @@ local last_punch_time = {}
 local timer = 0
 
 armor = {
-	version = "0.4.13"
+	version = "0.4.14"
 }
 
 dofile(modpath.."/gamecompat.lua")
@@ -130,56 +130,29 @@ armor:register_on_destroy(function(player, index, stack)
 end)
 
 local function validate_armor_inventory(player)
-	-- Workaround for detached inventory swap exploit
-	local _, inv = armor:get_valid_player(player, "[validate_armor_inventory]")
-	local pos = player:get_pos()
-	if not inv then
-		return
+	local _, armor_inv = armor:get_valid_player(player, "[validate_armor_inventory]")
+	if not armor_inv then
+		return -- Player not found
 	end
-	local armor_prev = {}
-	local attribute_meta = player:get_meta() -- I know, the function's name is weird but let it be like that. ;)
-	local armor_list_string = attribute_meta:get_string("3d_armor_inventory")
-	if armor_list_string then
-		local armor_list = armor:deserialize_inventory_list(armor_list_string)
-		for i, stack in ipairs(armor_list) do
-			if stack:get_count() > 0 then
-				armor_prev[stack:get_name()] = i
-			end
-		end
-	end
-	local elements = {}
+
+	local seen = {}
+	local player_pos = player:get_pos()
 	local player_inv = player:get_inventory()
-	for i = 1, 6 do
-		local stack = inv:get_stack("armor", i)
+	for i, stack in pairs(armor_inv:get_list("armor")) do
 		if stack:get_count() > 0 then
-			local item = stack:get_name()
-			local element = armor:get_element(item)
-			if element and not elements[element] then
-				if armor_prev[item] then
-					armor_prev[item] = nil
-				else
-					-- Item was not in previous inventory
-					armor:run_callbacks("on_equip", player, i, stack)
-				end
-				elements[element] = true;
+			local element = armor:get_element(stack:get_name())
+			if element and not seen[element] then
+				seen[element] = true
 			else
-				inv:remove_item("armor", stack)
-				minetest.item_drop(stack, player, pos)
-				-- The following code returns invalid items to the player's main
-				-- inventory but could open up the possibity for a hacked client
-				-- to receive items back they never really had. I am not certain
-				-- so remove the is_singleplayer check at your own risk :]
-				if minetest.is_singleplayer() and player_inv and
-						player_inv:room_for_item("main", stack) then
+				-- Invalid/unknown item, or duplicate type
+				armor_inv:remove_item("armor", stack)
+				if player_inv:room_for_item("main", stack) then
 					player_inv:add_item("main", stack)
+				else
+					core.item_drop(stack, player, player_pos)
 				end
 			end
 		end
-	end
-	for item, i in pairs(armor_prev) do
-		local stack = ItemStack(item)
-		-- Previous item is not in current inventory
-		armor:run_callbacks("on_unequip", player, i, stack)
 	end
 end
 
@@ -187,11 +160,13 @@ local function init_player_armor(initplayer)
 	local name = assert(initplayer:get_player_name())
 	local armor_inv = minetest.create_detached_inventory(name.."_armor", {
 		on_put = function(inv, listname, index, stack, player)
+			armor:run_callbacks("on_equip", player, index, stack)
 			validate_armor_inventory(player)
 			armor:save_armor_inventory(player)
 			armor:set_player_armor(player)
 		end,
 		on_take = function(inv, listname, index, stack, player)
+			armor:run_callbacks("on_unequip", player, index, stack)
 			validate_armor_inventory(player)
 			armor:save_armor_inventory(player)
 			armor:set_player_armor(player)

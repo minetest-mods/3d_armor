@@ -256,9 +256,9 @@ end
 --    -- code to execute
 --  end)
 armor.register_on_update = function(self, func)
-	if type(func) == "function" then
-		table.insert(self.registered_callbacks.on_update, func)
-	end
+	assert(type(func) == "function") -- 'armor:' vs 'armor.'
+
+	table.insert(self.registered_callbacks.on_update, func)
 end
 
 --- Registers a callback for when armor is equipped.
@@ -269,9 +269,9 @@ end
 --    -- code to execute
 --  end)
 armor.register_on_equip = function(self, func)
-	if type(func) == "function" then
-		table.insert(self.registered_callbacks.on_equip, func)
-	end
+	assert(type(func) == "function") -- 'armor:' vs 'armor.'
+
+	table.insert(self.registered_callbacks.on_equip, func)
 end
 
 --- Registers a callback for when armor is unequipped.
@@ -282,9 +282,9 @@ end
 --    -- code to execute
 --  end)
 armor.register_on_unequip = function(self, func)
-	if type(func) == "function" then
-		table.insert(self.registered_callbacks.on_unequip, func)
-	end
+	assert(type(func) == "function") -- 'armor:' vs 'armor.'
+
+	table.insert(self.registered_callbacks.on_unequip, func)
 end
 
 --- Registers a callback for when armor is damaged.
@@ -296,9 +296,9 @@ end
 --    -- code to execute
 --  end)
 armor.register_on_damage = function(self, func)
-	if type(func) == "function" then
-		table.insert(self.registered_callbacks.on_damage, func)
-	end
+	assert(type(func) == "function") -- 'armor:' vs 'armor.'
+
+	table.insert(self.registered_callbacks.on_damage, func)
 end
 
 --- Registers a callback for when armor is destroyed.
@@ -310,9 +310,9 @@ end
 --    -- code to execute
 --  end)
 armor.register_on_destroy = function(self, func)
-	if type(func) == "function" then
-		table.insert(self.registered_callbacks.on_destroy, func)
-	end
+	assert(type(func) == "function") -- 'armor:' vs 'armor.'
+
+	table.insert(self.registered_callbacks.on_destroy, func)
 end
 
 --- @section end
@@ -958,11 +958,7 @@ armor.get_valid_player = function(self, player, msg)
 		-- Fake player, fail silently
 		return
 	end
-	local name = player:get_player_name()
-	if not name then
-		minetest.log("warning", ("3d_armor%s: Player name is nil"):format(msg))
-		return
-	end
+	local name = player:get_player_name() -- "" on failure
 	local inv = minetest.get_inventory({type="detached", name=name.."_armor"})
 	if not inv then
 		-- This check may fail when called inside `on_joinplayer`
